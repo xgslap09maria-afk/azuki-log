@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>わんこ健康記録</title>
+<title>あずきちゃんログ</title>
 <style>
   :root{
     --bg:#FAF7F1;
@@ -462,7 +462,7 @@
   }
 
   function render(){
-    $('dogNameLabel').textContent = (dogProfile.name || 'わんこ') + 'の健康記録';
+    $('dogNameLabel').textContent = (dogProfile.name || 'わんこ') + 'ちゃんログ';
     $('modeLabel').textContent = settings.editor ? '入力モード' : '閲覧のみ';
 
     const main = $('mainContent');
@@ -558,14 +558,14 @@
 
   function renderTimeline(){
     const wrap = document.createElement('div');
-    let list = entries.slice().sort((a,b)=> new Date(b.ts) - new Date(a.ts));
+    let list = entries.slice().sort((a,b)=> new Date(a.ts) - new Date(b.ts));
     if(activeFilter !== 'all'){
       list = list.filter(e=>e.catId===activeFilter);
     }
     if(list.length===0){
       const empty = document.createElement('div');
       empty.className = 'empty';
-      empty.textContent = 'まだ記録がありません。上のボタンをタップして記録を始めましょう🐾';
+      empty.textContent = 'まだ記録がありません。';
       wrap.appendChild(empty);
       return wrap;
     }
@@ -576,7 +576,7 @@
       if(!groups[key]) groups[key] = [];
       groups[key].push(e);
     });
-    Object.keys(groups).sort((a,b)=> a<b?1:-1).forEach(dateKey=>{
+    Object.keys(groups).sort((a,b)=> a<b?-1:1).forEach(dateKey=>{
       const dg = document.createElement('div');
       dg.className = 'day-group';
       const title = document.createElement('div');
