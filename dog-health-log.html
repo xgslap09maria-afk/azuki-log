@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>わんこ健康記録</title>
+<style>
+  :root{
+    --bg:#FAF7F1;
+    --surface:#FFFFFF;
+    --surface-soft:#F2EEE4;
+    --text:#2C2A26;
+    --text-soft:#8A8578;
+    --border:#E8E2D4;
+    --accent:#3D6B5C;
+    --accent-soft:#E1EBE6;
+    --danger:#B24C5B;
+    --radius:16px;
+    --radius-sm:10px;
+    --shadow:0 2px 10px rgba(60,50,30,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Yu Gothic",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:40px;
+  }
+  .app{max-width:480px;margin:0 auto;padding:0 14px;}
+
+  /* header */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:var(--bg);
+    padding:14px 14px 8px;
+    display:flex;align-items:center;justify-content:space-between;
+    max-width:480px;margin:0 auto;
+  }
+  .brand{display:flex;align-items:center;gap:8px;}
+  .brand .paw{font-size:22px;}
+  .brand-text{display:flex;flex-direction:column;line-height:1.15;}
+  .brand-text .name{font-size:16px;font-weight:700;}
+  .brand-text .sub{font-size:11px;color:var(--text-soft);}
+  .iconbtn{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--surface);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;cursor:pointer;color:var(--text);
+    box-shadow:var(--shadow);
+  }
+  .iconbtn:active{transform:scale(0.94);}
+  .header-actions{display:flex;gap:8px;}
+
+  /* today summary */
+  .summary{
+    display:flex;gap:6px;overflow-x:auto;padding:6px 14px 4px;
+    max-width:480px;margin:0 auto;
+    -ms-overflow-style:none;scrollbar-width:none;
+  }
+  .summary::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:999px;padding:5px 11px;font-size:12.5px;
+    display:flex;align-items:center;gap:4px;color:var(--text-soft);
+    white-space:nowrap;
+  }
+  .chip b{color:var(--text);font-weight:700;}
+
+  /* quick log grid */
+  .section-label{
+    font-size:12px;font-weight:700;color:var(--text-soft);
+    letter-spacing:.04em;margin:18px 2px 8px;
+  }
+  .grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  }
+  .catbtn{
+    border:none;border-radius:var(--radius);
+    padding:14px 10px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    cursor:pointer;font-size:13px;font-weight:700;
+    box-shadow:var(--shadow);
+    transition:transform .08s ease;
+  }
+  .catbtn:active{transform:scale(0.96);}
+  .catbtn .emoji{font-size:26px;}
+
+  .viewer-note{
+    background:var(--surface);border:1px dashed var(--border);
+    border-radius:var(--radius);padding:16px;text-align:center;
+    color:var(--text-soft);font-size:13.5px;margin-top:8px;
+  }
+
+  /* filters */
+  .filters{
+    display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;
+    -ms-overflow-style:none;scrollbar-width:none;
+  }
+  .filters::-webkit-scrollbar{display:none;}
+  .filter-chip{
+    flex:0 0 auto;border:1px solid var(--border);background:var(--surface);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--text-soft);
+  }
+  .filter-chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  /* timeline */
+  .day-group{margin-top:14px;}
+  .day-title{
+    font-size:12.5px;font-weight:700;color:var(--text-soft);
+    margin:10px 2px 8px;
+  }
+  .timeline{position:relative;padding-left:6px;}
+  .timeline::before{
+    content:"";position:absolute;left:20px;top:6px;bottom:6px;
+    width:2px;background:var(--border);
+  }
+  .entry{
+    position:relative;display:flex;gap:12px;align-items:flex-start;
+    padding:9px 0;
+  }
+  .entry-dot{
+    position:relative;z-index:1;
+    width:40px;height:40px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:19px;flex:0 0 auto;
+    box-shadow:0 0 0 4px var(--bg);
+  }
+  .entry-body{flex:1;background:var(--surface);border-radius:var(--radius-sm);
+    padding:8px 12px;box-shadow:var(--shadow);}
+  .entry-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .entry-label{font-weight:700;font-size:14px;}
+  .entry-time{font-size:11.5px;color:var(--text-soft);white-space:nowrap;}
+  .entry-note{font-size:12.5px;color:var(--text-soft);margin-top:2px;white-space:pre-wrap;}
+  .entry-by{font-size:10.5px;color:var(--text-soft);margin-top:3px;opacity:.8;}
+  .entry-del, .entry-edit{
+    border:none;background:none;color:var(--text-soft);font-size:15px;
+    cursor:pointer;padding:2px 4px;line-height:1;
+  }
+
+  .empty{
+    text-align:center;color:var(--text-soft);font-size:13.5px;
+    padding:40px 20px;
+  }
+
+  /* overlay / modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(30,26,18,0.42);
+    display:none;align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:var(--surface);width:100%;max-width:480px;
+    border-radius:20px 20px 0 0;padding:18px 18px 26px;
+    max-height:86vh;overflow-y:auto;
+    animation:slideup .18s ease-out;
+  }
+  @keyframes slideup{from{transform:translateY(16px);opacity:.4;}to{transform:translateY(0);opacity:1;}}
+  .sheet h3{margin:0 0 14px;font-size:16px;display:flex;align-items:center;gap:8px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12px;color:var(--text-soft);margin-bottom:5px;font-weight:600;}
+  .field input[type=text],.field input[type=datetime-local],.field textarea,.field select{
+    width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 11px;
+    font-size:14.5px;font-family:inherit;background:var(--bg);color:var(--text);
+  }
+  .field textarea{resize:vertical;min-height:60px;}
+  .row2{display:flex;gap:10px;}
+  .row2 > .field{flex:1;}
+  .btnrow{display:flex;gap:10px;margin-top:16px;}
+  .btn{
+    flex:1;border:none;border-radius:12px;padding:12px;font-size:14.5px;font-weight:700;
+    cursor:pointer;
+  }
+  .btn.primary{background:var(--accent);color:#fff;}
+  .btn.ghost{background:var(--surface-soft);color:var(--text);}
+  .btn.danger{background:#F7E5E8;color:var(--danger);}
+  .btn:active{transform:scale(0.98);}
+
+  .switch-row{display:flex;align-items:center;justify-content:space-between;
+    background:var(--surface-soft);border-radius:12px;padding:10px 12px;margin-bottom:10px;}
+  .switch-row .lbl{font-size:13.5px;font-weight:600;}
+  .switch-row .desc{font-size:11px;color:var(--text-soft);margin-top:2px;}
+  .switch{
+    width:44px;height:26px;border-radius:999px;background:#D8D2C2;position:relative;cursor:pointer;
+    flex:0 0 auto;transition:background .15s;
+  }
+  .switch.on{background:var(--accent);}
+  .switch .knob{
+    position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+    background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,0.2);
+  }
+  .switch.on .knob{left:21px;}
+
+  .cat-manage-row{
+    display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);
+  }
+  .cat-manage-row:last-child{border-bottom:none;}
+  .cat-manage-row .swatch{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 auto;}
+  .cat-manage-row .info{flex:1;font-size:13.5px;font-weight:600;}
+  .cat-manage-row .del{border:none;background:none;color:var(--text-soft);font-size:16px;cursor:pointer;}
+
+  .addcat-form{background:var(--surface-soft);border-radius:12px;padding:12px;margin-top:10px;}
+
+  .toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:var(--text);color:#fff;padding:9px 16px;border-radius:999px;
+    font-size:13px;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .toast.show{opacity:1;}
+
+  .loading{text-align:center;color:var(--text-soft);padding:60px 20px;font-size:13.5px;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="brand">
+      <div class="paw">🐾</div>
+      <div class="brand-text">
+        <span class="name" id="dogNameLabel">よみこみ中…</span>
+        <span class="sub" id="modeLabel"></span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="iconbtn" id="refreshBtn" title="更新">⟳</button>
+      <button class="iconbtn" id="settingsBtn" title="設定">⚙️</button>
+    </div>
+  </header>
+
+  <div id="mainContent">
+    <div class="loading">データを読み込んでいます…</div>
+  </div>
+</div>
+
+<!-- Log entry modal -->
+<div class="overlay" id="logOverlay">
+  <div class="sheet">
+    <h3><span id="logEmoji"></span> <span id="logTitle"></span></h3>
+    <div class="field">
+      <label>時刻</label>
+      <input type="datetime-local" id="logTime">
+    </div>
+    <div class="field">
+      <label>メモ（任意）</label>
+      <textarea id="logNote" placeholder="量、様子など気になることがあれば"></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost" id="logCancel">キャンセル</button>
+      <button class="btn primary" id="logSave">記録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet">
+    <h3>⚙️ 設定</h3>
+
+    <div class="field">
+      <label>わんこの名前</label>
+      <input type="text" id="dogNameInput" placeholder="例：ポチ">
+    </div>
+
+    <div class="field">
+      <label>あなたの表示名（記録に表示されます）</label>
+      <input type="text" id="myNameInput" placeholder="例：お母さん">
+    </div>
+
+    <div class="switch-row">
+      <div>
+        <div class="lbl">入力モード</div>
+        <div class="desc">オフにすると閲覧のみになります（この端末だけの設定）</div>
+      </div>
+      <div class="switch" id="modeSwitch"><div class="knob"></div></div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn ghost" id="settingsClose">閉じる</button>
+      <button class="btn primary" id="settingsSave">保存</button>
+    </div>
+
+    <div class="section-label" style="margin-top:22px;">項目のカスタマイズ</div>
+    <div id="catManageList"></div>
+
+    <div class="addcat-form">
+      <div class="row2">
+        <div class="field" style="flex:0 0 70px;">
+          <label>絵文字</label>
+          <input type="text" id="newCatEmoji" maxlength="4" placeholder="🎾">
+        </div>
+        <div class="field">
+          <label>名前</label>
+          <input type="text" id="newCatLabel" placeholder="例：おやつ">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>色</label>
+          <input type="color" id="newCatColor" value="#3D8B7D" style="height:38px;padding:2px;">
+        </div>
+      </div>
+      <button class="btn primary" id="addCatBtn" style="width:100%;">項目を追加</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const DEFAULT_CATEGORIES = [
+    {id:'pee', emoji:'💧', label:'おしっこ', color:'#C98A2E', bg:'#FBF0DD'},
+    {id:'poop', emoji:'💩', label:'うんち', color:'#8B6F47', bg:'#F1EAE0'},
+    {id:'water', emoji:'🚰', label:'お水', color:'#3E7EA6', bg:'#E4EFF5'},
+    {id:'medicine', emoji:'💊', label:'お薬', color:'#B24C5B', bg:'#F7E5E8'},
+    {id:'food', emoji:'🍚', label:'ご飯', color:'#5F8C3F', bg:'#EBF2E3'},
+    {id:'walk', emoji:'🚶', label:'さんぽ', color:'#2E8577', bg:'#E1F0EC'},
+    {id:'memo', emoji:'📝', label:'メモ', color:'#6B6862', bg:'#EFEEEA'}
+  ];
+
+  // ▼▼▼ ここにGoogle Apps ScriptのウェブアプリURL（.../exec）を貼り付ける ▼▼▼
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbx1LT6rPynPB-UngvzcgzpJB8Br4YpKNlqR7OIv9BokUMOt-SyDMZq5wd3BNvLWnvph/exec';
+  // ▲▲▲ ここまで ▲▲▲
+
+  // window.storage の代わりに使う自作ストレージ。
+  // shared=true のデータはGoogleスプレッドシートへ、shared=false（個人設定）はブラウザのlocalStorageへ保存する。
+  const storage = {
+    async get(key, shared){
+      if(!shared){
+        const v = localStorage.getItem(key);
+        return v ? {key, value:v, shared:false} : null;
+      }
+      const res = await fetch(`${GAS_URL}?key=${encodeURIComponent(key)}`);
+      if(!res.ok) throw new Error('GET failed');
+      const data = await res.json();
+      return (data.value !== null && data.value !== undefined && data.value !== '')
+        ? {key, value:data.value, shared:true}
+        : null;
+    },
+    async set(key, value, shared){
+      if(!shared){
+        localStorage.setItem(key, value);
+        return {key, value, shared:false};
+      }
+      const res = await fetch(GAS_URL, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'}, // text/plainにするとCORSのプリフライトを回避できる
+        body: JSON.stringify({key, value})
+      });
+      if(!res.ok) throw new Error('POST failed');
+      return {key, value, shared:true};
+    }
+  };
+
+  let categories = [];
+  let entries = [];
+  let settings = {myName:'', editor:true};
+  let dogProfile = {name:'わんこ'};
+  let activeFilter = 'all';
+  let currentCat = null;
+  let editingEntryId = null;
+
+  const $ = (id)=>document.getElementById(id);
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 1800);
+  }
+
+  function hexToRgb(hex){
+    hex = hex.replace('#','');
+    const num = parseInt(hex,16);
+    return {r:(num>>16)&255, g:(num>>8)&255, b:num&255};
+  }
+  function tintFromColor(hex){
+    try{
+      const {r,g,b} = hexToRgb(hex);
+      const mix = (c)=>Math.round(c + (255-c)*0.86);
+      return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
+    }catch(e){ return '#F2EEE4'; }
+  }
+
+  // ---------- storage helpers ----------
+  async function loadAll(){
+    try{
+      const [catRes, entRes, dogRes, setRes] = await Promise.all([
+        safeGet('categories', true),
+        safeGet('entries-log', true),
+        safeGet('dog-profile', true),
+        safeGet('settings', false)
+      ]);
+      categories = catRes ? JSON.parse(catRes.value) : DEFAULT_CATEGORIES.slice();
+      entries = entRes ? JSON.parse(entRes.value) : [];
+      dogProfile = dogRes ? JSON.parse(dogRes.value) : {name:'わんこ'};
+      settings = setRes ? JSON.parse(setRes.value) : {myName:'', editor:true};
+
+      if(!catRes){ await storage.set('categories', JSON.stringify(categories), true); }
+      if(!dogRes){ await storage.set('dog-profile', JSON.stringify(dogProfile), true); }
+    }catch(e){
+      console.error('load error', e);
+      categories = DEFAULT_CATEGORIES.slice();
+      entries = [];
+    }
+    render();
+  }
+
+  async function safeGet(key, shared){
+    try{
+      const r = await storage.get(key, shared);
+      return r;
+    }catch(e){
+      return null;
+    }
+  }
+
+  async function saveEntries(){
+    try{
+      await storage.set('entries-log', JSON.stringify(entries), true);
+    }catch(e){
+      toast('保存に失敗しました。通信を確認してください');
+    }
+  }
+  async function saveCategories(){
+    try{
+      await storage.set('categories', JSON.stringify(categories), true);
+    }catch(e){ toast('保存に失敗しました'); }
+  }
+  async function saveDogProfile(){
+    try{
+      await storage.set('dog-profile', JSON.stringify(dogProfile), true);
+    }catch(e){ toast('保存に失敗しました'); }
+  }
+  async function saveSettings(){
+    try{
+      await storage.set('settings', JSON.stringify(settings), false);
+    }catch(e){ toast('設定の保存に失敗しました'); }
+  }
+
+  // ---------- rendering ----------
+  function fmtDateKey(d){
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function fmtDayTitle(dateKey){
+    const today = new Date();
+    const yest = new Date(); yest.setDate(today.getDate()-1);
+    if(dateKey === fmtDateKey(today)) return '今日';
+    if(dateKey === fmtDateKey(yest)) return '昨日';
+    const [y,m,d] = dateKey.split('-');
+    const dow = ['日','月','火','水','木','金','土'][new Date(dateKey).getDay()];
+    return `${Number(m)}月${Number(d)}日（${dow}）`;
+  }
+  function fmtTime(iso){
+    const d = new Date(iso);
+    return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  }
+  function catById(id){
+    return categories.find(c=>c.id===id) || {id:id, emoji:'❓', label:id, color:'#999', bg:'#eee'};
+  }
+
+  function render(){
+    $('dogNameLabel').textContent = (dogProfile.name || 'わんこ') + 'の健康記録';
+    $('modeLabel').textContent = settings.editor ? '入力モード' : '閲覧のみ';
+
+    const main = $('mainContent');
+    main.innerHTML = '';
+
+    main.appendChild(renderSummary());
+    if(settings.editor){
+      main.appendChild(renderQuickGrid());
+    } else {
+      const note = document.createElement('div');
+      note.className = 'viewer-note';
+      note.textContent = '現在は閲覧のみモードです。記録するには設定から入力モードをオンにしてください。';
+      main.appendChild(note);
+    }
+    main.appendChild(renderFilters());
+    main.appendChild(renderTimeline());
+
+    // populate settings form fields
+    $('dogNameInput').value = dogProfile.name || '';
+    $('myNameInput').value = settings.myName || '';
+    $('modeSwitch').classList.toggle('on', !!settings.editor);
+    renderCatManage();
+  }
+
+  function renderSummary(){
+    const wrap = document.createElement('div');
+    wrap.className = 'summary';
+    const todayKey = fmtDateKey(new Date());
+    const todays = entries.filter(e=>fmtDateKey(new Date(e.ts))===todayKey);
+    categories.forEach(cat=>{
+      const count = todays.filter(e=>e.catId===cat.id).length;
+      if(count===0) return;
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `${cat.emoji} <b>${count}</b>`;
+      wrap.appendChild(chip);
+    });
+    if(todays.length===0){
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = '今日はまだ記録がありません';
+      wrap.appendChild(chip);
+    }
+    return wrap;
+  }
+
+  function renderQuickGrid(){
+    const box = document.createElement('div');
+    const lbl = document.createElement('div');
+    lbl.className = 'section-label';
+    lbl.textContent = 'かんたん記録';
+    box.appendChild(lbl);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    categories.forEach(cat=>{
+      const b = document.createElement('button');
+      b.className = 'catbtn';
+      b.style.background = cat.bg || tintFromColor(cat.color);
+      b.style.color = cat.color;
+      b.innerHTML = `<span class="emoji">${cat.emoji}</span><span>${cat.label}</span>`;
+      b.addEventListener('click', ()=>openLogModal(cat));
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    return box;
+  }
+
+  function renderFilters(){
+    const wrap = document.createElement('div');
+    const lbl = document.createElement('div');
+    lbl.className = 'section-label';
+    lbl.textContent = '記録';
+    wrap.appendChild(lbl);
+
+    const filters = document.createElement('div');
+    filters.className = 'filters';
+    const all = document.createElement('div');
+    all.className = 'filter-chip' + (activeFilter==='all' ? ' active':'');
+    all.textContent = 'すべて';
+    all.addEventListener('click', ()=>{activeFilter='all'; render();});
+    filters.appendChild(all);
+    categories.forEach(cat=>{
+      const c = document.createElement('div');
+      c.className = 'filter-chip' + (activeFilter===cat.id ? ' active':'');
+      c.textContent = `${cat.emoji} ${cat.label}`;
+      c.addEventListener('click', ()=>{activeFilter=cat.id; render();});
+      filters.appendChild(c);
+    });
+    wrap.appendChild(filters);
+    return wrap;
+  }
+
+  function renderTimeline(){
+    const wrap = document.createElement('div');
+    let list = entries.slice().sort((a,b)=> new Date(b.ts) - new Date(a.ts));
+    if(activeFilter !== 'all'){
+      list = list.filter(e=>e.catId===activeFilter);
+    }
+    if(list.length===0){
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'まだ記録がありません。上のボタンをタップして記録を始めましょう🐾';
+      wrap.appendChild(empty);
+      return wrap;
+    }
+
+    const groups = {};
+    list.forEach(e=>{
+      const key = fmtDateKey(new Date(e.ts));
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(e);
+    });
+    Object.keys(groups).sort((a,b)=> a<b?1:-1).forEach(dateKey=>{
+      const dg = document.createElement('div');
+      dg.className = 'day-group';
+      const title = document.createElement('div');
+      title.className = 'day-title';
+      title.textContent = fmtDayTitle(dateKey);
+      dg.appendChild(title);
+
+      const tl = document.createElement('div');
+      tl.className = 'timeline';
+      groups[dateKey].forEach(e=>{
+        const cat = catById(e.catId);
+        const row = document.createElement('div');
+        row.className = 'entry';
+        row.innerHTML = `
+          <div class="entry-dot" style="background:${cat.bg || tintFromColor(cat.color)};color:${cat.color};">${cat.emoji}</div>
+          <div class="entry-body">
+            <div class="entry-top">
+              <span class="entry-label">${cat.label}</span>
+              <span class="entry-time">${fmtTime(e.ts)}</span>
+            </div>
+            ${e.note ? `<div class="entry-note">${escapeHtml(e.note)}</div>` : ''}
+            <div class="entry-by">${e.by ? '記録：'+escapeHtml(e.by) : ''}</div>
+          </div>
+          ${settings.editor ? `
+            <button class="entry-edit" data-id="${e.id}" title="編集">✏️</button>
+            <button class="entry-del" data-id="${e.id}" title="削除">✕</button>
+          ` : ''}
+        `;
+        tl.appendChild(row);
+      });
+      dg.appendChild(tl);
+      wrap.appendChild(dg);
+    });
+
+    wrap.querySelectorAll('.entry-del').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.getAttribute('data-id');
+        entries = entries.filter(e=>e.id !== id);
+        render();
+        await saveEntries();
+      });
+    });
+
+    wrap.querySelectorAll('.entry-edit').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.getAttribute('data-id');
+        const target = entries.find(e=>e.id === id);
+        if(!target) return;
+        openLogModal(catById(target.catId), target);
+      });
+    });
+
+    return wrap;
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderCatManage(){
+    const list = $('catManageList');
+    list.innerHTML = '';
+    categories.forEach(cat=>{
+      const row = document.createElement('div');
+      row.className = 'cat-manage-row';
+      row.innerHTML = `
+        <div class="swatch" style="background:${cat.bg || tintFromColor(cat.color)};color:${cat.color};">${cat.emoji}</div>
+        <div class="info">${cat.label}</div>
+        <button class="del" data-id="${cat.id}">削除</button>
+      `;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('.del').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        if(categories.length <= 1){ toast('最後の項目は削除できません'); return; }
+        const id = btn.getAttribute('data-id');
+        categories = categories.filter(c=>c.id !== id);
+        renderCatManage();
+        render();
+        await saveCategories();
+      });
+    });
+  }
+
+  // ---------- log modal ----------
+  function toLocalInputValue(d){
+    const pad = n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function openLogModal(cat, existingEntry){
+    currentCat = cat;
+    editingEntryId = existingEntry ? existingEntry.id : null;
+    $('logEmoji').textContent = cat.emoji;
+    $('logTitle').textContent = existingEntry ? (cat.label + 'を編集') : (cat.label + 'を記録');
+    $('logSave').textContent = existingEntry ? '更新する' : '記録する';
+    $('logTime').value = existingEntry ? toLocalInputValue(new Date(existingEntry.ts)) : toLocalInputValue(new Date());
+    $('logNote').value = existingEntry ? (existingEntry.note || '') : '';
+    $('logOverlay').classList.add('open');
+  }
+  function closeLogModal(){
+    $('logOverlay').classList.remove('open');
+    currentCat = null;
+    editingEntryId = null;
+  }
+
+  $('logCancel').addEventListener('click', closeLogModal);
+  $('logOverlay').addEventListener('click', (e)=>{ if(e.target.id==='logOverlay') closeLogModal(); });
+  $('logSave').addEventListener('click', async ()=>{
+    if(!currentCat) return;
+    const timeVal = $('logTime').value;
+    const ts = timeVal ? new Date(timeVal).toISOString() : new Date().toISOString();
+    const note = $('logNote').value.trim();
+
+    if(editingEntryId){
+      const target = entries.find(e=>e.id === editingEntryId);
+      if(target){ target.ts = ts; target.note = note; }
+      closeLogModal();
+      render();
+      toast(`${currentCat.label}を更新しました`);
+    } else {
+      const entry = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+        catId: currentCat.id,
+        ts: ts,
+        note: note,
+        by: settings.myName || '',
+        createdAt: new Date().toISOString()
+      };
+      entries.push(entry);
+      closeLogModal();
+      render();
+      toast(`${currentCat.label}を記録しました`);
+    }
+    await saveEntries();
+  });
+
+  // ---------- settings modal ----------
+  $('settingsBtn').addEventListener('click', ()=>{
+    $('settingsOverlay').classList.add('open');
+  });
+  $('settingsClose').addEventListener('click', ()=>{
+    $('settingsOverlay').classList.remove('open');
+  });
+  $('settingsOverlay').addEventListener('click', (e)=>{ if(e.target.id==='settingsOverlay') $('settingsOverlay').classList.remove('open'); });
+
+  $('modeSwitch').addEventListener('click', ()=>{
+    settings.editor = !settings.editor;
+    $('modeSwitch').classList.toggle('on', settings.editor);
+  });
+
+  $('settingsSave').addEventListener('click', async ()=>{
+    dogProfile.name = $('dogNameInput').value.trim() || 'わんこ';
+    settings.myName = $('myNameInput').value.trim();
+    $('settingsOverlay').classList.remove('open');
+    render();
+    toast('設定を保存しました');
+    await Promise.all([saveDogProfile(), saveSettings()]);
+  });
+
+  $('addCatBtn').addEventListener('click', async ()=>{
+    const emoji = $('newCatEmoji').value.trim() || '⭐';
+    const label = $('newCatLabel').value.trim();
+    const color = $('newCatColor').value;
+    if(!label){ toast('項目名を入力してください'); return; }
+    const id = 'c' + Date.now().toString(36);
+    categories.push({id, emoji, label, color, bg: tintFromColor(color)});
+    $('newCatEmoji').value = '';
+    $('newCatLabel').value = '';
+    renderCatManage();
+    render();
+    toast('項目を追加しました');
+    await saveCategories();
+  });
+
+  $('refreshBtn').addEventListener('click', async ()=>{
+    $('refreshBtn').style.transform = 'rotate(180deg)';
+    await loadAll();
+    setTimeout(()=>{ $('refreshBtn').style.transform=''; }, 200);
+    toast('最新の記録を取得しました');
+  });
+
+  // poll shared data periodically so family members see updates
+  setInterval(async ()=>{
+    if(document.hidden) return;
+    try{
+      const [entRes, catRes, dogRes] = await Promise.all([
+        safeGet('entries-log', true),
+        safeGet('categories', true),
+        safeGet('dog-profile', true)
+      ]);
+      let changed = false;
+      if(entRes){
+        const newEntries = JSON.parse(entRes.value);
+        if(JSON.stringify(newEntries) !== JSON.stringify(entries)){ entries = newEntries; changed = true; }
+      }
+      if(catRes){
+        const newCats = JSON.parse(catRes.value);
+        if(JSON.stringify(newCats) !== JSON.stringify(categories)){ categories = newCats; changed = true; }
+      }
+      if(dogRes){
+        const newDog = JSON.parse(dogRes.value);
+        if(JSON.stringify(newDog) !== JSON.stringify(dogProfile)){ dogProfile = newDog; changed = true; }
+      }
+      if(changed) render();
+    }catch(e){ /* ignore poll errors */ }
+  }, 45000); // 45秒ごとに自動更新（Googleの無料枠を圧迫しすぎないよう間隔を長めにしています）
+
+  loadAll();
+})();
+</script>
+</body>
+</html>
